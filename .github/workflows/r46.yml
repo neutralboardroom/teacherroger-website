@@ -20,6 +20,7 @@ jobs:
       - run: python qa/portable_browser.py
       - run: python qa/account_browser.py
       - run: python qa/qr_component.py
+      - run: python qa/update_browser.py
   postgres:
     runs-on: ubuntu-24.04
     timeout-minutes: 8

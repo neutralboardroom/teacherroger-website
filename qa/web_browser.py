@@ -10,7 +10,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox']);
  for width,height in [(1366,768),(390,844)]:
   with tempfile.TemporaryDirectory() as tmp:
-   c=b.new_context(viewport={'width':width,'height':height},accept_downloads=True);page=c.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('dialog',lambda d:d.accept());assert page.goto(url).status==200;assert page.locator('.brand').inner_text().replace('\n',' ').strip()=='TR Teacher Roger';assert 'ENGLISH LEARNING CENTRE' not in page.locator('body').inner_text();assert page.locator('.tr40Intro').is_visible();assert page.locator('.chapterCard').count()>0
+   c=b.new_context(viewport={'width':width,'height':height},accept_downloads=True);page=c.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('dialog',lambda d:d.accept());assert page.goto(url).status==200;assert page.locator('.brand').inner_text().replace('\n',' ').strip()=='TR Teacher Roger';assert 'ENGLISH LEARNING CENTRE' not in page.locator('body').inner_text();assert page.locator('.tr40Intro').is_visible();assert page.locator('.chapterCard').count()>0;page.locator('#tr41FindBtn').click();f=page.locator('#tr41Find');assert '380 results' in f.locator('[role=status]').inner_text();f.get_by_label('Search all learning').fill('M1:6:1');f.get_by_label('Activity type').select_option('chapter');assert f.locator('.tr41Results button').count()==1;f.locator('.tr41Results button').first.click();assert page.locator('main h1').inner_text()=='Weather now';page.locator('#navHome').click();page.locator('#tr41FindBtn').click();f.get_by_label('Activity type').select_option('shared');f.get_by_label('Search all learning').fill('chapter:M1:6:1');assert f.locator('.tr41Results button').count()==1;f.locator('.tr41Results button').first.click();assert page.locator('#tr30Practice h2').inner_text()=='Weather now';page.locator('#tr30Practice').get_by_role('button',name='Close / ปิด').click()
    assert page.locator('#trInstallBtn').count()==0 and page.locator('link[rel=manifest]').count()==0
    assert page.evaluate('async()=> (await navigator.serviceWorker.getRegistrations()).length')==0
    for nav in ['#navM1','#navM5']:
@@ -19,12 +19,12 @@ with sync_playwright() as p:
    page.locator('#navSharedPractice').click();d=page.locator('#tr30Practice');assert d.locator('.tr30Grid button').count()==283
    d.locator('input[type=checkbox]').check();d.locator('.tr30Grid button').first.click();row=page.evaluate('JSON.parse(document.getElementById("tr30Data").textContent)[0]');d.get_by_role('button',name=row['correct'],exact=True).click();d.get_by_role('button',name='Mark practised / ฝึกแล้ว').click();d.get_by_role('button',name='Close / ปิด').click()
    page.reload();page.locator('#navSharedPractice').click();assert '1 / 283' in d.locator('.tr30Stats').inner_text();d.get_by_role('button',name='Close / ปิด').click()
-   page.locator('#navOriginalGames').click();assert page.locator('#tr260Games').is_visible();page.get_by_text('Close games',exact=True).click()
+   page.locator('#navOriginalGames').click();page.locator('#tr32GameEntry button').first.click();assert page.locator('#tr260Games').is_visible();page.get_by_text('Close games',exact=True).click()
    page.locator('#helpBtn').click();assert page.locator('#helpBox').is_visible();page.keyboard.press('Escape');page.locator('#feedbackBtn').click();assert page.locator('#notes').is_visible();page.keyboard.press('Escape')
    page.locator('#trRecoveryBtn').click();rec=page.locator('#trRecovery');backup=Path(tmp)/'progress.json'
    with page.expect_download() as download:rec.get_by_role('button',name='Download progress backup').click()
    download.value.save_as(backup);assert row['id'] in json.loads(backup.read_text())['records']['tr-classroom-shared-practice-v1']['completed']
    rec.get_by_role('button',name='Close · ปิด').click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2');assert not errs,errs
-   c.close();print('PASS R40 normal website navigation, game entry, persistence, backup, support, no PWA',width,flush=True)
+   c.close();print('PASS R41 normal website navigation, game entry, persistence, backup, support, no PWA',width,flush=True)
  b.close()
 s.shutdown()

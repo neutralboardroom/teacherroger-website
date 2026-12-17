@@ -1,7 +1,7 @@
-name: R42 multi-school guest website and app
+name: R43 dashboard and approved favicon qualification
 on:
   push:
-    branches: [tr-student-r42-qualification]
+    branches: [tr-student-r43-qualification]
 permissions:
   contents: read
 jobs:

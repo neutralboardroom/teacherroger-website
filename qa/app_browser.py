@@ -24,13 +24,13 @@ with sync_playwright() as p:
                 if page.evaluate('() => navigator.serviceWorker.controller!==null'):break
                 page.wait_for_timeout(500)
             else:raise AssertionError('Service worker did not take control')
-            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r42-guest1');return (await c.keys()).length}''')==6
-            page.locator('#navSharedPractice').click();d=page.locator('#tr30Practice');assert d.locator('.tr30Grid button').count()==283
+            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r43-guest1');return (await c.keys()).length}''')==8
+            page.locator('#tr43DashboardBtn').click();dash=page.locator('#tr43Dashboard');assert dash.locator('.tr43Stat').count()==4;dash.get_by_role('button',name='Close · ปิด').click();page.locator('#navSharedPractice').click();d=page.locator('#tr30Practice');assert d.locator('.tr30Grid button').count()==283
             d.locator('input[type=checkbox]').check();d.locator('.tr30Grid button').first.click();row=page.evaluate('JSON.parse(document.getElementById("tr30Data").textContent)[0]');d.get_by_role('button',name=row['correct'],exact=True).click();d.get_by_role('button',name='Mark practised / ฝึกแล้ว').click();d.get_by_role('button',name='Close / ปิด').click()
             page.locator('#trRecoveryBtn').click();rec=page.locator('#trRecovery');backup=Path(tmp)/'progress.json'
             with page.expect_download() as download:rec.get_by_role('button',name='Download progress backup').click()
             download.value.save_as(backup);data=json.loads(backup.read_text());assert row['id'] in data['records']['tr-classroom-shared-practice-v1']['completed']
-            rec.get_by_role('button',name='Close · ปิด').click();c.set_offline(True);page.reload(timeout=30000);page.locator('#navSharedPractice').click();assert '1 / 283' in d.locator('.tr30Stats').inner_text();d.get_by_role('button',name='Close / ปิด').click()
+            rec.get_by_role('button',name='Close · ปิด').click();c.set_offline(True);page.reload(timeout=30000);page.locator('#tr43DashboardBtn').click();assert any(x.startswith('1 /') for x in dash.locator('.tr43Stat strong').all_inner_texts());dash.get_by_role('button',name='Close · ปิด').click();page.locator('#navSharedPractice').click();assert '1 / 283' in d.locator('.tr30Stats').inner_text();d.get_by_role('button',name='Close / ปิด').click()
             page.locator('#trRecoveryBtn').click();
             with page.expect_navigation(wait_until='load'):rec.get_by_role('button',name='Remove remembered progress').click()
             page.locator('#trRecoveryBtn').click();rec.get_by_label('Choose progress backup').set_input_files(backup);

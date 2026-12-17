@@ -1,0 +1,37 @@
+name: R45 public permanent entry verification
+on:
+  push:
+    branches: [tr-r45-live-smoke]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import urllib.request,hashlib,json
+          root='https://teacherroger.com'
+          def get(url):
+              with urllib.request.urlopen(urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'TeacherRoger-R45-ReadOnly-QA'}),timeout=25) as r:
+                  assert r.status==200
+                  return r.read(),r.headers.get('Content-Type',''),r.geturl()
+          for path in ('/','/suansriwittaya/'):
+              data,mime,url=get(root+path+'?verify=r45')
+              assert hashlib.sha256(data).hexdigest()=='870964184233759c6e992fe10b31a5ce607b23597b146e4e2ef42e4bbd4ca562'
+              assert 'text/html' in mime
+              print('PASS LIVE R45',path,url,flush=True)
+          for path in ('/go','/go/'):
+              data,mime,url=get(root+path)
+              assert b'0;url=/suansriwittaya/' in data and b'https://teacherroger.com/go' in data
+              print('PASS LIVE PERMANENT QR ENTRY',path,url,hashlib.sha256(data).hexdigest(),flush=True)
+          for path,expected in [('/favicon.ico','374e11b60115fceb37e8340309f3c5cd43467b6a2aaff03271a22306d1b77e5e'),('/favicon.svg','296a5bb8d99375158028d0b0ca76127b4c1762e0fab74da6c2c7b129262269fb')]:
+              data,mime,url=get(root+path)
+              assert hashlib.sha256(data).hexdigest()==expected and mime.startswith('image/')
+              print('PASS LIVE ICON',path,mime,flush=True)
+          data,_,_=get('https://teacherroger-student-backend-tqx7.onrender.com/healthz')
+          h=json.loads(data);assert h.get('accounts_enabled') is False and h.get('feedback_enabled') is True
+          print('PASS BACKEND GATES',h.get('release'),flush=True)
+          PY

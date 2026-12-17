@@ -1,5 +1,6 @@
 """R45 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
 import feedback as guest_feedback
+import feedback_delivery
 import tenants
 import lifecycle
 import argparse, hashlib, secrets, sqlite3, json, time, re, os, threading, contextlib, sys
@@ -88,8 +89,8 @@ class Handler(BaseHTTPRequestHandler):
   if path=='/healthz':
    try:
     with db() as c:c.execute('SELECT 1').fetchone()
-    return self.reply(200,{'status':'ok','release':'R45','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
-   except Exception:return self.reply(503,{'status':'unavailable','release':'R45'})
+    return self.reply(200,{'status':'ok','release':'R46','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
+   except Exception:return self.reply(503,{'status':'unavailable','release':'R46'})
   if path.startswith('/api/'):
    if not ENABLE_ACCOUNTS:return self.reply(503,{'error':'Account pilot not enabled'})
    return self.get_api(path)
@@ -112,7 +113,7 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable'})
  def get_public(self,path):
   if PRODUCTION and not ENABLE_ACCOUNTS:
-   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R45','student_accounts':'disabled pending qualification'})
+   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R46','student_accounts':'disabled pending qualification'})
   if path=='/account':
    b=(ROOT/'account_portal.html').read_bytes();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   files={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/install.js':'install.js','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/work.js':'work.js','/work.css':'work.css'}
@@ -181,7 +182,7 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable; retain local work'})
 if __name__=='__main__':
  import getpass
- p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=int(os.environ.get('PORT','8765')));p.add_argument('--db',default='qualification.sqlite');p.add_argument('--review-feedback',action='store_true');p.add_argument('--add-account',nargs=2,metavar=('ID','ROLE'));p.add_argument('--school');p.add_argument('--class-code',default='');p.add_argument('--add-school',nargs=3,metavar=('ID','NAME','COUNTRY'));p.add_argument('--link-roster',nargs=2,metavar=('TEACHER','STUDENT'));p.add_argument('--suspend-account');p.add_argument('--restore-account');p.add_argument('--reset-password');args=p.parse_args();DB=args.db
+ p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=int(os.environ.get('PORT','8765')));p.add_argument('--db',default='qualification.sqlite');p.add_argument('--review-feedback',action='store_true');p.add_argument('--dispatch-feedback',action='store_true');p.add_argument('--add-account',nargs=2,metavar=('ID','ROLE'));p.add_argument('--school');p.add_argument('--class-code',default='');p.add_argument('--add-school',nargs=3,metavar=('ID','NAME','COUNTRY'));p.add_argument('--link-roster',nargs=2,metavar=('TEACHER','STUDENT'));p.add_argument('--suspend-account');p.add_argument('--restore-account');p.add_argument('--reset-password');args=p.parse_args();DB=args.db
  if not __debug__:raise RuntimeError('Optimized Python is unsupported; validation required')
  if PRODUCTION and not PG_URL:raise RuntimeError('DATABASE_URL required in production')
  if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('R45 requires public account gate until authenticated browser pilot is qualified')
@@ -197,6 +198,8 @@ if __name__=='__main__':
   tenants.create_school(sys.modules[__name__],*args.add_school);print('School created');sys.exit(0)
  if args.link_roster:
   tenants.link(sys.modules[__name__],*args.link_roster);print('Roster link created');sys.exit(0)
+ if args.dispatch_feedback:
+  feedback_delivery.run(sys.modules[__name__]);sys.exit(0)
  if args.review_feedback:
   guest_feedback.export(sys.modules[__name__]);sys.exit(0)
  if args.add_account:
@@ -206,5 +209,5 @@ if __name__=='__main__':
  if os.environ.get('TR_STARTUP_QUALIFY')=='true':
   if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('Qualification requires disabled public accounts')
   import qualification45
-  QUALIFICATION=qualification45.qualify(sys.modules[__name__]);QUALIFICATION.update(guest_feedback.qualify(sys.modules[__name__]));print('TR_R45_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
+  QUALIFICATION=qualification45.qualify(sys.modules[__name__]);QUALIFICATION.update(guest_feedback.qualify(sys.modules[__name__]));print('TR_R46_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
  print('R45 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()

@@ -1,5 +1,6 @@
 """Anonymous school feedback, independent of student account activation."""
 import json, os, re, secrets, threading, time
+import feedback_delivery
 from datetime import datetime, timezone, timedelta
 SCHOOLS={'general','suansriwittaya'}
 CATEGORIES={'navigation','lesson','game','accessibility','technical','other'}
@@ -9,6 +10,7 @@ lock=threading.Lock(); attempts=[]
 def init(m):
  with m.db() as c:
   c.executescript('CREATE TABLE IF NOT EXISTS guest_feedback (op TEXT PRIMARY KEY, school TEXT NOT NULL, category TEXT NOT NULL, message TEXT NOT NULL, activity TEXT NOT NULL, received TEXT NOT NULL, receipt TEXT UNIQUE NOT NULL); CREATE INDEX IF NOT EXISTS guest_feedback_received ON guest_feedback(received);')
+  feedback_delivery.init_connection(c)
 def accept(m,d):
  if not isinstance(d,dict) or set(d)!={'op','school','category','message','activity'}:return 400,{'error':'Invalid suggestion'}
  if not all(isinstance(v,str) for v in d.values()):return 400,{'error':'Invalid suggestion'}
@@ -22,10 +24,12 @@ def accept(m,d):
   attempts.append(t)
  now=datetime.now(timezone.utc).isoformat(); receipt='TRF-'+secrets.token_hex(12)
  with m.db() as c:
+  c.execute('DELETE FROM feedback_delivery WHERE received<?',((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
   c.execute('DELETE FROM guest_feedback WHERE received<?',((datetime.now(timezone.utc)-timedelta(days=90)).isoformat(),))
   c.execute('INSERT INTO guest_feedback VALUES(?,?,?,?,?,?,?) ON CONFLICT(op) DO NOTHING',(op,school,cat,msg,activity,now,receipt))
   row=c.execute('SELECT * FROM guest_feedback WHERE op=?',(op,)).fetchone()
   if tuple(row[k] for k in ('school','category','message','activity'))!=(school,cat,msg,activity):return 409,{'error':'Suggestion changed; create a new request'}
+  feedback_delivery.enqueue(c,row)
   c.commit();return 200,{'receipt':row['receipt'],'received':row['received'],'school':school,'status':'received'}
 def export(m):
  with m.db() as c:
@@ -42,4 +46,6 @@ def qualify(m):
   assert accept(m,{**d,'message':'x'*1201})[0]==400
   return {'feedback':'pass','idempotency':'pass','unknown_school':'rejected','contact_data':'rejected','cleanup':'pass'}
  finally:
-  with m.db() as c:c.execute('DELETE FROM guest_feedback WHERE op=?',(op,))
+  with m.db() as c:
+   c.execute('DELETE FROM feedback_delivery WHERE receipt IN (SELECT receipt FROM guest_feedback WHERE op=?)',(op,))
+   c.execute('DELETE FROM guest_feedback WHERE op=?',(op,))

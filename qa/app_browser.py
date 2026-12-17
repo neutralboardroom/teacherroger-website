@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 if page.evaluate('() => navigator.serviceWorker.controller!==null'):break
                 page.wait_for_timeout(500)
             else:raise AssertionError('Service worker did not take control')
-            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r46-guest1');return (await c.keys()).length}''')==8
+            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r47-guest1');return (await c.keys()).length}''')==8
             page.locator('#tr46StartBtn').click();start=page.locator('#tr46Start');assert start.is_visible() and start.locator('li').count()==5;start.get_by_role('button',name='Close · ปิด').click();assert page.locator('#tr46UpdateNotice').is_hidden();page.locator('#tr43DashboardBtn').click();dash=page.locator('#tr43Dashboard');assert dash.locator('.tr43Stat').count()==4;dash.get_by_role('button',name='Close · ปิด').click();page.locator('#navSharedPractice').click();d=page.locator('#tr30Practice');assert d.locator('.tr30Grid button').count()==283
             d.locator('input[type=checkbox]').check();d.locator('.tr30Grid button').first.click();row=page.evaluate('JSON.parse(document.getElementById("tr30Data").textContent)[0]');d.get_by_role('button',name=row['correct'],exact=True).click();d.get_by_role('button',name='Mark practised / ฝึกแล้ว').click();d.get_by_role('button',name='Close / ปิด').click()
             page.locator('#trRecoveryBtn').click();rec=page.locator('#trRecovery');backup=Path(tmp)/'progress.json'

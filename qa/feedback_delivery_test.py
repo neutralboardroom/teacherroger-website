@@ -15,6 +15,6 @@ with TemporaryDirectory() as tmp:
   assert feedback_delivery.deliver_one(server,failure,None)['state']=='retry'
   def fake(row,config):assert 'message' not in row and row['receipt']==j['receipt'];return 'mock-provider-123'
   assert feedback_delivery.deliver_one(server,fake,None)['state']=='sent';assert feedback_delivery.deliver_one(server,fake,None) is None
-  print('PASS R46 feedback queue transactional dedup, fail-closed, retry, sent state; simulated provider, no email sent',flush=True)
+  print('PASS R47 feedback queue transactional dedup, fail-closed, retry, sent state; simulated provider, no email sent',flush=True)
  finally:
   with server.db() as c:c.execute('DELETE FROM feedback_delivery WHERE receipt=?',(j['receipt'],));c.execute('DELETE FROM guest_feedback WHERE op=?',(op,))

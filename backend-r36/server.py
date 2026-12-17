@@ -89,8 +89,8 @@ class Handler(BaseHTTPRequestHandler):
   if path=='/healthz':
    try:
     with db() as c:c.execute('SELECT 1').fetchone()
-    return self.reply(200,{'status':'ok','release':'R46','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
-   except Exception:return self.reply(503,{'status':'unavailable','release':'R46'})
+    return self.reply(200,{'status':'ok','release':'R47','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
+   except Exception:return self.reply(503,{'status':'unavailable','release':'R47'})
   if path.startswith('/api/'):
    if not ENABLE_ACCOUNTS:return self.reply(503,{'error':'Account pilot not enabled'})
    return self.get_api(path)
@@ -107,13 +107,18 @@ class Handler(BaseHTTPRequestHandler):
      rows=tenants.assignments(c,a,role);return self.reply(403,{'error':'Not authorized'}) if rows is None else self.reply(200,rows)
     if path=='/api/receipts' and role=='student':return self.reply(200,tenants.receipts(c,a))
     if path=='/api/teacher/inbox' and role=='teacher':return self.reply(200,tenants.inbox(c,a))
+    if path=='/api/admin/feedback-delivery':
+     if role not in ('school_admin','platform_owner'):return self.reply(403,{'error':'Not authorized'})
+     sql='SELECT state,COUNT(*) n FROM feedback_delivery';params=()
+     if role=='school_admin':sql+=' WHERE school=?';params=(s['school'],)
+     return self.reply(200,{'states':{x['state']:x['n'] for x in c.execute(sql+' GROUP BY state',params).fetchall()},'delivery_enabled':os.getenv('TR_ENABLE_EMAIL_DELIVERY')=='true'})
     if path=='/api/admin/feedback':
      rows=tenants.feedback_rows(c,s);return self.reply(403,{'error':'Not authorized'}) if rows is None else self.reply(200,rows)
     return self.reply(404,{'error':'Not found'})
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable'})
  def get_public(self,path):
   if PRODUCTION and not ENABLE_ACCOUNTS:
-   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R46','student_accounts':'disabled pending qualification'})
+   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R47','student_accounts':'disabled pending qualification'})
   if path=='/account':
    b=(ROOT/'account_portal.html').read_bytes();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   files={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/install.js':'install.js','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/work.js':'work.js','/work.css':'work.css'}

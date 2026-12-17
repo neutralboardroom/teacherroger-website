@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: teacherroger-student-backend
+    runtime: python
+    region: singapore
+    plan: starter
+    rootDir: backend-r36
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /healthz
+    autoDeployTrigger: 'off'
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: teacherroger-student-db
+          property: connectionString
+      - key: TR_ENABLE_ACCOUNTS
+        value: 'false'

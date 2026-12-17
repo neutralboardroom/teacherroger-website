@@ -36,7 +36,7 @@ with sync_playwright() as p:
    def simulated(route):
     req=route.request;data=req.post_data_json;requests.append(data);route.fulfill(status=200,headers={'Access-Control-Allow-Origin':'*'},json={'status':'received','receipt':'TRF-'+'a'*24,'received':'2026-12-17T00:00:00Z','school':data['school']})
    page.route('https://teacherroger-student-backend-tqx7.onrender.com/api/feedback',simulated);page.locator('#trSendFeedback').click();page.get_by_text('Received successfully',exact=False).wait_for();assert requests[0]['school']=='suansriwittaya' and requests[0]['category']=='lesson';assert page.locator('#draft').input_value()=='';page.keyboard.press('Escape');assert not errs,errs
-   print('PASS R43 school route and simulated receipt UI',width,flush=True)
-   c.close();print('PASS R43 normal website navigation, game entry, persistence, backup, support, no PWA',width,flush=True)
+   print('PASS R44 school route and simulated receipt UI',width,flush=True)
+   c.close();print('PASS R44 normal website navigation, game entry, persistence, backup, support, no PWA',width,flush=True)
  b.close()
 s.shutdown()

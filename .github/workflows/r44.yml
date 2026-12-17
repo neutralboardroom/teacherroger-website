@@ -1,0 +1,42 @@
+name: R44 guest and isolated role qualification
+on:
+  push:
+    branches: [tr-student-r44-qualification]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright==1.51.0
+      - run: python -m playwright install --with-deps chromium
+      - run: python qa/web_browser.py
+      - run: python qa/app_browser.py
+      - run: python qa/account_browser.py
+  postgres:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo systemctl start postgresql
+          sudo -u postgres psql -v ON_ERROR_STOP=1 -c "CREATE ROLE tr_qa LOGIN PASSWORD 'synthetic-qa-only-2026';"
+          sudo -u postgres createdb -O tr_qa tr_qa
+          pip install -r backend-r36/requirements.txt
+      - run: |
+          cd backend-r36
+          DATABASE_URL='postgresql://tr_qa:synthetic-qa-only-2026@127.0.0.1:5432/tr_qa' TR_ENABLE_ACCOUNTS=false python - <<'PY'
+          import server,tenants,feedback,qualification44,json
+          assert server.PG_URL and not server.ENABLE_ACCOUNTS
+          server.init();feedback.init(server);tenants.init(server)
+          print('R44 ISOLATED POSTGRES',json.dumps(qualification44.qualify(server),sort_keys=True))
+          print('R44 FEEDBACK',json.dumps(feedback.qualify(server),sort_keys=True))
+          PY

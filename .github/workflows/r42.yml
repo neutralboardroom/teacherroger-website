@@ -1,7 +1,7 @@
-name: R41 website and app qualification
+name: R42 multi-school guest website and app
 on:
   push:
-    branches: [tr-student-r41-qualification]
+    branches: [tr-student-r42-qualification]
 permissions:
   contents: read
 jobs:

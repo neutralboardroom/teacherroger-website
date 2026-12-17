@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 if page.evaluate('() => navigator.serviceWorker.controller!==null'):break
                 page.wait_for_timeout(500)
             else:raise AssertionError('Service worker did not take control')
-            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r41-guest1');return (await c.keys()).length}''')==6
+            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r42-guest1');return (await c.keys()).length}''')==6
             page.locator('#navSharedPractice').click();d=page.locator('#tr30Practice');assert d.locator('.tr30Grid button').count()==283
             d.locator('input[type=checkbox]').check();d.locator('.tr30Grid button').first.click();row=page.evaluate('JSON.parse(document.getElementById("tr30Data").textContent)[0]');d.get_by_role('button',name=row['correct'],exact=True).click();d.get_by_role('button',name='Mark practised / ฝึกแล้ว').click();d.get_by_role('button',name='Close / ปิด').click()
             page.locator('#trRecoveryBtn').click();rec=page.locator('#trRecovery');backup=Path(tmp)/'progress.json'
@@ -36,6 +36,6 @@ with sync_playwright() as p:
             page.locator('#trRecoveryBtn').click();rec.get_by_label('Choose progress backup').set_input_files(backup);
             with page.expect_navigation(wait_until='load'):rec.get_by_role('button',name='Merge backup into this device').click()
             page.locator('#navSharedPractice').click();assert '1 / 283' in d.locator('.tr30Stats').inner_text();assert not errors,errors
-            c.set_offline(False);c.close();print('PASS real-origin offline cache, practice persistence, export/clear/restore',width,flush=True)
+            d.get_by_role('button',name='Close / ปิด').click();page.goto(url+'?school=suansriwittaya');assert page.evaluate('window.TR_SCHOOL')=='suansriwittaya';assert page.locator('.tr42School strong').inner_text().startswith('Suansriwittaya School');c.set_offline(False);c.close();print('PASS real-origin offline cache, practice persistence, export/clear/restore',width,flush=True)
     b.close()
 s.shutdown()

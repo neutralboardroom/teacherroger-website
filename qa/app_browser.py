@@ -4,7 +4,7 @@ from pathlib import Path
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from playwright.sync_api import sync_playwright
-ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'guest'/'public'
+ROOT=Path(__file__).resolve().parents[1]; PUBLIC=ROOT/'app'/'public'
 if not PUBLIC.exists():PUBLIC=ROOT/'public'
 class Handler(SimpleHTTPRequestHandler):
     extensions_map={**SimpleHTTPRequestHandler.extensions_map,'.webmanifest':'application/manifest+json'}
@@ -24,7 +24,7 @@ with sync_playwright() as p:
                 if page.evaluate('() => navigator.serviceWorker.controller!==null'):break
                 page.wait_for_timeout(500)
             else:raise AssertionError('Service worker did not take control')
-            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r38-guest1');return (await c.keys()).length}''')==6
+            assert page.evaluate('''async()=>{const c=await caches.open('tr-student-public-r39-guest1');return (await c.keys()).length}''')==6
             page.locator('#tr30Open').click();d=page.locator('#tr30Practice');assert d.locator('.tr30Grid button').count()==283
             d.locator('input[type=checkbox]').check();d.locator('.tr30Grid button').first.click();row=page.evaluate('JSON.parse(document.getElementById("tr30Data").textContent)[0]');d.get_by_role('button',name=row['correct'],exact=True).click();d.get_by_role('button',name='Mark practised / ฝึกแล้ว').click();d.get_by_role('button',name='Close / ปิด').click()
             page.locator('#trRecoveryBtn').click();rec=page.locator('#trRecovery');backup=Path(tmp)/'progress.json'

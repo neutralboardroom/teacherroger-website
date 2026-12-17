@@ -6,14 +6,16 @@
 .copy button:not(.sun){color:#103f42}.alternate{display:grid;place-items:center;background:#cbe6dc;padding:6%}.alternate svg{width:100%;max-height:235px}
 @media(max-width:690px){.alternate{padding:6px}.alternate svg{height:116px}nav .brand{font-size:16px;gap:4px;padding:0}nav .row button{font-size:14px;padding:6px}main>.between .row button{font-size:14px;padding:7px}.lesson aside small{display:block}.lesson .row{gap:6px}body:not(.board) .lesson .row button{font-size:15px}}
 dialog#focusBox{width:min(96vw,1500px);max-height:95vh;background:#113e42;color:white;font-size:clamp(21px,3vw,48px)}#focusBox button{color:#143539;font-size:clamp(16px,1.5vw,25px)}#focusBox svg{width:min(25vw,240px);border-radius:18px}#focusText{font-weight:700;line-height:1.35;margin:24px 0}#focusAnswer{color:#ffda79}.wordTip{border-left:4px solid #ecb448;padding:0 12px}.wordTip button{font-size:16px}
+[hidden]{display:none!important}.modes{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:-8px 0 24px}.modes button{display:flex;gap:14px;text-align:left;align-items:center;background:#fff0d4;border-color:#ead6b3;padding:15px;border-radius:18px}.modes button+button{background:#e3edfc;border-color:#cddaf1}.modes i{background:#fff;border-radius:14px;min-width:48px;text-align:center;padding:9px 0;font-style:normal;font-size:21px}.modes small{display:block;font-weight:500}.modes b{margin-left:auto}.bubble{background:#e6f3ee;padding:15px;border-radius:18px 18px 18px 2px;margin:12px 0;font-weight:650}.bubble button{margin-left:8px}#replies button,#revision button{display:block;width:100%;margin:8px 0;text-align:left}#practiceBox{width:min(660px,96vw);max-height:92vh}#practiceBox h2{margin:12px 0}#choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}#choices button{min-height:70px;overflow-wrap:anywhere;min-width:0}#keep{width:20px;min-height:20px;vertical-align:middle}#searchBox{width:min(330px,100%)}#timeLeft{color:#ffda79}.board #practiceBox{font-size:24px;width:min(940px,95vw)}.board #practiceBox h2{font-size:1.4em}
+@media(max-width:650px){.modes{gap:8px;margin:0 0 18px}.modes button{padding:12px;display:block;font-size:16px}.modes i,.modes b{display:none}.modes small{font-size:14px}.hero{margin-bottom:10px}#searchBox{width:100%}#choices button{padding:5px}#practiceBox{padding:16px}}
 </style>
 <header><nav><button class="plain brand" onclick="home()"><b>TR</b> Teacher Roger</button><div class="row"><button class="plain" onclick="codeBox.showModal()">Code · รหัส</button><button onclick="prefs.showModal()">Menu ☰</button></div></nav></header>
 <main id="app" tabindex="-1"></main>
-<footer class="between"><span>Teacher Roger · V286-R25 · Free · เรียนฟรี</span><button class="plain" onclick="feedback()">Suggestions / แจ้งปัญหา</button></footer>
-<dialog id="prefs"><div class="between"><h2>Practice settings</h2><button onclick="prefs.close()">Close ×</button></div><p>Choose a topic, speak first, then check an example. Use the transcript if sound is unavailable.</p><p lang="th">เลือกหัวข้อ ลองพูดก่อนดูตัวอย่าง ถ้าไม่มีเสียง ให้อ่านบทฟัง</p><button id="size" onclick="large(!board)">Large text / ตัวใหญ่</button><p></p><label>Voice speed / ความเร็ว <select id="speed"><option value=".72">Slow</option><option value=".93" selected>Normal</option><option value="1.12">Fast</option></select></label><p>Only device voices are used. No recording. Progress ends when you reload.</p><button onclick="feedback()">Suggestion box</button></dialog>
+<footer class="between"><span>Teacher Roger · V286-R26 · Free · เรียนฟรี</span><button class="plain" onclick="feedback()">Suggestions / แจ้งปัญหา</button></footer>
+<dialog id="practiceBox"><div class="between"><button onclick="practiceBox.close()">← Back · กลับ</button><button onclick="stopAudio();boxSound.textContent=''">Stop sound</button></div><output id="boxSound"></output><section id="panel"></section></dialog><dialog id="prefs"><div class="between"><h2>Practice settings</h2><button onclick="prefs.close()">Close ×</button></div><p>Choose a topic, speak first, then check an example. Use the transcript if sound is unavailable.</p><p lang="th">เลือกหัวข้อ ลองพูดก่อนดูตัวอย่าง ถ้าไม่มีเสียง ให้อ่านบทฟัง</p><button id="size" onclick="large(!board)">Large text / ตัวใหญ่</button><p></p><label>Voice speed / ความเร็ว <select id="speed"><option value=".72">Slow</option><option value=".93" selected>Normal</option><option value="1.12">Fast</option></select></label><p>Only device voices are used. No recording. Progress normally resets on reload.</p><label><input type="checkbox" id="keep" onchange="preference()"> Remember progress on this device · บันทึกความคืบหน้า</label><small> Leave off on shared devices. Uncheck to erase saved progress. Drafts are never saved.</small><output id="saveInfo"></output><button onclick="feedback()">Suggestion box</button></dialog>
 <dialog id="codeBox"><div class="between"><h2>Classroom code</h2><button onclick="codeBox.close()">Close ×</button></div><label>Enter activity code / รหัสบทเรียน<input id="entry" placeholder="launch20:M1:objects:pair"></label><button class="primary" onclick="byCode()">Open lesson</button><output id="err"></output></dialog>
 <dialog id="notes"><div class="between"><h2>Suggestion / ข้อเสนอแนะ</h2><button onclick="notes.close()">Close ×</button></div><p>Local draft only. Nothing is sent. Leave out personal details. / ไม่ส่งข้อมูล กรุณาอย่าใส่ข้อมูลส่วนตัว</p><textarea aria-label="Suggestion" id="draft" rows="5" maxlength="1200"></textarea><button onclick="copyDraft()">Copy draft</button><button onclick="draft.value='';notice.textContent=''">Clear</button><output id="notice"></output></dialog>
-<dialog id="focusBox"><div class="between"><button onclick="focusStep(-1)">← Back</button><span id="counter"></span><button onclick="focusBox.close()">Exit ×</button></div><div id="visual"></div><div id="focusText"></div><p id="focusAnswer" hidden></p><div class="row"><button onclick="focusAnswer.hidden=!focusAnswer.hidden">Show / hide · เฉลย</button><button class="sun" onclick="focusStep(1)">Next →</button></div></dialog>
+<dialog id="focusBox"><div class="between"><button onclick="focusStep(-1)">← Back</button><span id="counter"></span><button onclick="focusBox.close()">Exit ×</button></div><div class="row"><button onclick="timer(30)">30 s</button><button onclick="timer(60)">60 s</button><button onclick="timer(0)">Reset</button><strong id="timeLeft"></strong></div><div id="visual"></div><div id="focusText"></div><p id="focusAnswer" hidden></p><div class="row"><button onclick="focusAnswer.hidden=!focusAnswer.hidden">Show / hide · เฉลย</button><button class="sun" onclick="focusStep(1)">Next →</button></div></dialog>
 <template id="scene"><svg class="scene" viewBox="0 0 480 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
 <rect width="480" height="320" fill="#9ddbd7"/><circle cx="345" cy="100" r="61" fill="#ffdb81"/><path fill="#fff7dd" d="M20 86q9-20 34-15q26-46 61-4q30-5 40 19M275 48q8-15 25-11q23-26 42 11"/>
 <path fill="#398d86" d="M0 101Q53 67 110 130T245 159Q272 150 308 181H0M480 116Q430 112 400 150T340 180H480"/><path fill="#52b7b0" d="M0 172H480V320H0z"/><path stroke="#f9edba" stroke-width="4" stroke-linecap="round" d="M295 186h84m-60 10h32m-79 10h90m-304-16h55m300 11h69"/>
@@ -37,40 +39,41 @@ steps=[[x.prompt,x.model],[x.follow,'Ask your partner. Then swap roles. / ถา
 step=current.kind==='pair'?0:3
 visual.innerHTML=art[key(x)];focusStep(0);focusBox.showModal()
 }
-function focusStep(delta){step=(step+delta+steps.length)%steps.length;counter.textContent=current.grade+' · '+(step+1)+' / '+steps.length;focusText.textContent=steps[step][0];focusAnswer.textContent=steps[step][1];focusAnswer.hidden=true;focusBox.scrollTop=0}
+function focusStep(delta){timer(0);step=(step+delta+steps.length)%steps.length;counter.textContent=current.grade+' · '+(step+1)+' / '+steps.length;focusText.textContent=steps[step][0];focusAnswer.textContent=steps[step][1];focusAnswer.hidden=true;focusBox.scrollTop=0}
 function large(x){board=x;document.body.classList.toggle('board',x);document.getElementById("size").setAttribute('aria-pressed',x)}
 function feedback(){prefs.close();notes.showModal()}
-async function copyDraft(){try{await navigator.clipboard.writeText('V286-R25 '+(current?.id||'Home')+'\n'+draft.value);notice.textContent='Copied locally · ไม่ได้ส่ง'}catch{draft.select();notice.textContent='Use Copy on the selected text.'}}
+async function copyDraft(){try{await navigator.clipboard.writeText('V286-R26 '+(current?.id||'Home')+'\n'+draft.value);notice.textContent='Copied locally · ไม่ได้ส่ง'}catch{draft.select();notice.textContent='Use Copy on the selected text.'}}
 function stopAudio(){token++;window.speechSynthesis?.cancel()}
-function say(text){stopAudio();let t=token,s=window.speechSynthesis,v=s?.getVoices().filter(x=>x.localService&&/^en/i.test(x.lang)),voice=v?.find(x=>/^en-US/i.test(x.lang))||v?.[0]
-let fail=()=>{if(token===t){sound.textContent='No local voice. Read the text aloud. / กรุณาอ่านออกเสียง';if(current.kind==='listen')passage.open=true}}
+function say(text,dest=document.getElementById("sound")){stopAudio();let t=token,s=window.speechSynthesis,v=s?.getVoices().filter(x=>x.localService&&/^en/i.test(x.lang)),voice=v?.find(x=>/^en-US/i.test(x.lang))||v?.[0]
+let fail=()=>{if(token===t){dest.textContent='No local voice. Read the text aloud. / กรุณาอ่านออกเสียง';if(dest.id==="sound"&&current?.kind==='listen')passage.open=true}}
 if(!voice)return fail()
-let u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=+speed.value;u.onerror=fail;u.onend=()=>{if(t===token)sound.textContent='Replay whenever you like.'};sound.textContent='Playing…';try{s.speak(u)}catch{fail()}}
+let u=new SpeechSynthesisUtterance(text);u.voice=voice;u.lang=voice.lang;u.rate=+speed.value;u.onerror=fail;u.onend=()=>{if(t===token)dest.textContent='Replay whenever you like.'};dest.textContent='Playing…';try{s.speak(u)}catch{fail()}}
 function byCode(){let c=bank.find(x=>x.id.toLowerCase()===entry.value.trim().toLowerCase());if(!c){err.textContent='Check the code / ตรวจสอบรหัส';return}codeBox.close();err.textContent='';go(c.id)}
 entry.onkeydown=e=>{if(e.key==='Enter')byCode()}
 function go(id){history.pushState(null,'','#'+id);route()}
 function home(){go('home')}
 function route(){document.querySelectorAll("dialog[open]").forEach(x=>x.close());stopAudio();let c=find(location.hash.slice(1));if(c)lesson(c);else library();app.focus();window.scrollTo(0,0)}
 window.onpopstate=route
-function library(){
+function library(){save();
 current=null
 const list=pairs(),pending=bank.filter(x=>x.grade===grade&&review.has(x.id)),count=bank.filter(x=>x.grade===grade&&completed.has(x.id)).length
 if(!pending.length)filter=false
 const active=find(last[grade])||list[0],pair=list.find(x=>x.topic===active.topic)
-app.innerHTML=`<div class="between"><div class="row">${['M1','M5'].map(g=>`<button aria-pressed="${grade===g}" onclick="grade='${g}';filter=false;library()">${g} · ม.${g[1]}</button>`).join('')}</div><div>${count}/24 <progress aria-label="Practised this session" max="24" value="${count}"></progress></div></div>
+app.innerHTML=`<div class="between"><div class="row">${['M1','M5'].map(g=>`<button aria-pressed="${grade===g}" onclick="grade='${g}';filter=false;library()">${g} · ม.${g[1]}</button>`).join('')}</div><div>${count}/24 <progress aria-label="Practised" max="24" value="${count}"></progress></div></div>
 <section class="hero"><div class="copy"><p class="tag">${last[grade]?'Continue':'Speak first'} · ${pair.topic.split(' / ')[0]}</p><h1>${pair.prompt}</h1><p lang="th">${pair.hint}</p><div class="row"><button class="sun" onclick="go('${pair.id}')">Speak · พูด →</button><button onclick="go('${pair.id.replace(':pair',':listen')}')">Listen · ฟัง</button></div></div>${key(pair)==='objects'?scene.innerHTML:'<div class="alternate">'+art[key(pair)]+'</div>'}</section>
+<div class="modes"><button id="talkStart" onclick="openTalk('${(list.find(y=>!practiced.has(y.id))||pair).id}')"><i>Aa</i><span>Conversation · สนทนา<small>${list.filter(x=>practiced.has(x.id)).length} / 12 · Choose a reply and speak</small></span><b>→</b></button><button id="gameStart" onclick="wordGame()"><i>ก</i><span>Word match · จับคู่คำศัพท์<small>12 words · English ↔ Thai</small></span><b>→</b></button></div>
 <div class="between"><h2>Topics · เลือกหัวข้อ</h2>${pending.length?`<button aria-pressed="${filter}" onclick="filter=!filter;library()">Review · ทบทวน (${pending.length})</button>`:'<small>12 topics · 2 activities each</small>'}</div>
-<div class="tiles">${list.map((x,i)=>{let cs=bank.filter(y=>y.grade===grade&&y.topic===x.topic),target=cs.find(y=>review.has(y.id))||cs.find(y=>!completed.has(y.id))||x;if(filter&&!review.has(target.id))return '';let [en,th]=x.topic.split(' / ');return `<button class="tile" onclick="go('${target.id}')">${art[key(x)]}<b>${en}</b><small lang="th">${th}</small><span>${review.has(target.id)?'Review':cs.filter(y=>completed.has(y.id)).length+' / 2'} · ${target.kind==='pair'?'Speak':'Listen'} →</span></button>`}).join('')}</div>`
+<input id="searchBox" type="search" aria-label="Find a topic or word" placeholder="Find a topic or word · ค้นหา" oninput="searchTiles(this.value)"><p id="noneFound" hidden>No matches · ลองค้นหาคำอื่น</p><div class="tiles">${list.map((x,i)=>{let cs=bank.filter(y=>y.grade===grade&&y.topic===x.topic),target=cs.find(y=>review.has(y.id))||cs.find(y=>!completed.has(y.id))||x;if(filter&&!review.has(target.id))return '';let [en,th]=x.topic.split(' / ');return `<button class="tile" data-search="${[x.topic,listening(x).pronunciation,vocab(x),x.prompt].join(' ').toLowerCase()}" onclick="go('${target.id}')">${art[key(x)]}<b>${en}</b><small lang="th">${th}</small><span>${review.has(target.id)?'Review':cs.filter(y=>completed.has(y.id)).length+' / 2'} · ${target.kind==='pair'?'Speak':'Listen'} →</span></button>`}).join('')}</div>`
 }
 function lesson(c){
-current=c;grade=c.grade;last[grade]=c.id
+current=c;grade=c.grade;last[grade]=c.id;save()
 let speak=c.kind==='pair',list=pairs(),pos=list.findIndex(x=>x.topic===c.topic),id=list[pos].id
 app.innerHTML=`<div class="between"><button onclick="home()">← Topics · หัวข้อ</button><div class="row"><button aria-pressed="${speak}" onclick="go('${id}')">Speak · พูด</button><button aria-pressed="${!speak}" onclick="go('${id.replace(':pair',':listen')}')">Listen · ฟัง</button></div></div>
 <section class="paper lesson"><aside>${art[key(c)]}<div><div class="tag">${grade} · ${pos+1} / 12</div><h2>${c.topic.split(' / ')[0]}</h2><small>${c.topic.split(' / ')[1]}</small></div></aside>
 <div><h1 id="prompt">${speak?c.prompt:'Listen for two details.'}</h1>
 <div class="row"><button class="primary" id="play" onclick="say(current.passage||promptLine())">▶ ${speak?'Hear it':'Play story'} · ฟัง</button><button onclick="stopAudio();sound.textContent=''">Stop</button><button onclick="prefs.showModal()">Speed</button><button id="focusBtn" onclick="focusMode()">Focus · เต็มจอ</button></div><output id="sound"></output>
 ${speak?`<details><summary>Thai hint · คำใบ้</summary>${c.hint}</details><div class="box"><div class="tag">Your turn · ลองพูด</div><p id="role">Answer aloud before you look. / ลองตอบก่อนดูตัวอย่าง</p><div class="row"><button id="modelBtn" onclick="model.hidden=false;this.hidden=true">Show example · ดูตัวอย่าง</button><button onclick="swap()">Swap roles · สลับบทบาท</button></div><div id="model" hidden><p id="example">${c.model}</p><button onclick="say(example.textContent)">▶ Repeat · พูดตาม</button></div></div><details><summary>Need a phrase? · ขอให้พูดซ้ำ</summary>${c.repair}</details>`:`<details id="passage"><summary>Read the story · อ่านบทฟัง</summary><p>${c.passage}</p><div id="lines"></div></details><p>${c.pronunciation} · ${c.cue}</p><button onclick="say(current.pronunciation)">▶ Repeat word</button>`}
-<details class="wordTip"><summary>Word · ${listening(c).pronunciation}</summary><span lang="th">${vocab(c)}</span> <button onclick="say(listening(current).pronunciation)">▶ Hear word</button></details>
+<button id="talkLesson" class="primary" onclick="openTalk('${id}')">Conversation · ลองสนทนา →</button><details class="wordTip"><summary>Word · ${listening(c).pronunciation}</summary><span lang="th">${vocab(c)}</span> <button onclick="say(listening(current).pronunciation)">▶ Hear word</button></details>
 <section class="box" id="game"></section>
 <details><summary>Write your own answer · ลองเขียน</summary><textarea aria-label="Private practice" rows="3" maxlength="600" placeholder="Cleared when you leave this activity"></textarea></details>
 <div class="row"><button id="again" onclick="toggleReview()"></button><button id="next" onclick="nextLesson()">${speak?'Listening':'Next topic'} →</button></div><output id="state"></output><div class="row"><code>${c.id}</code><button class="plain" onclick="copyCode()">Copy code</button></div></div></section>`
@@ -82,7 +85,7 @@ function nextLesson(){let list=pairs(),i=list.findIndex(x=>x.topic===current.top
 function promptLine(){return document.getElementById('prompt').textContent}
 function swap(){const rev=promptLine()===current.prompt;document.getElementById('prompt').textContent=rev?current.model:current.prompt;example.textContent=rev?current.prompt:current.model;role.textContent=rev?'Ask the question that fits this answer. / ลองตั้งคำถาม':'Answer aloud. / ลองตอบ';model.hidden=true;modelBtn.hidden=false}
 function toggleReview(){let id=current.id;if(review.has(id))review.delete(id);else review.add(id);statusUI()}
-function statusUI(){again.textContent=review.has(current.id)?'✓ In review · เอาออก':'Review later · ทบทวน';state.textContent=completed.has(current.id)?'✓ Practised this session · ฝึกแล้ว':''}
+function statusUI(){save();again.textContent=review.has(current.id)?'✓ In review · เอาออก':'Review later · ทบทวน';state.textContent=completed.has(current.id)?'✓ Practised · ฝึกแล้ว':''}
 function challenge(q){
 let item=current.questions?.[q]||{a:current.model,q:'Build the example reply · เรียงคำตอบ'},words=item.a.split(/\s+/),parts=words.length>10?item.a.match(/(?:\S+\s*){1,3}/g).map(s=>s.trim()):words,arr=parts.slice(),idx=0,used=[]
 if(arr.length===1)arr.push(...({'Water.':['Milk.','Tea.'],'Left.':['Right.','Straight.'],'Metal.':['Plastic.','Wood.'],'Wood.':['Glass.','Metal.'],'Sunday.':['Monday.','Friday.']})[item.a])
@@ -104,5 +107,84 @@ else{action.textContent='Try again';action.onclick=()=>challenge(0);let p=docume
 action.focus()
 }})
 }
+const scenarios={"launch20:M1:objects:pair": ["At the art table", "Can I borrow your ruler for a minute?", "Sure. Here you go.", "Yes, I have art on Monday.", "A request to borrow something needs an offer or a polite refusal.", "Thanks! When do you need it back?", "บอกเวลาที่ต้องการใช้ไม้บรรทัด"], "launch20:M5:objects:pair": ["After a group project", "We keep losing the scissors. What could we change?", "Let’s label a box and check it after each project.", "We used scissors in yesterday’s project.", "Suggest a change for the future. A past fact alone leaves the problem open.", "Who should check the box, and how often?", "เสนอวิธีแบ่งหน้าที่ในกลุ่ม"], "launch20:M1:weather:pair": ["At the school gate", "It’s raining. Can we share your umbrella?", "Of course. Stand next to me.", "It’s a blue umbrella.", "Answer the request before describing the umbrella.", "Where should we wait for the bus?", "เลือกสถานที่รอรถ"], "launch20:M5:weather:pair": ["Planning sports day", "The forecast says heavy rain. Should we cancel the games?", "Could we move them indoors instead?", "Last year the games were in June.", "The team needs a decision or a practical alternative.", "What would we have to change about the games?", "อธิบายสิ่งที่ต้องปรับเมื่อเล่นในร่ม"], "launch20:M1:food:pair": ["At the lunch counter", "Would you like rice or noodles?", "Rice, please.", "Yes, please.", "Name one option when someone asks you to choose.", "What would you like to drink?", "สั่งเครื่องดื่มอย่างสุภาพ"], "launch20:M5:food:pair": ["At the canteen", "How could we check whether smaller portions reduce waste?", "We could weigh the leftovers before and after the change.", "We could print the menu in two colors.", "Compare the same measure before and after the change.", "How could we make that comparison fair?", "ลองคิดถึงจำนวนคนและเมนูในแต่ละวัน"], "launch20:M1:daily:pair": ["Before the first bell", "What do you do first when you arrive?", "I put my bag on my desk.", "At seven thirty.", "What do you do asks for an action. When asks for a time.", "And what do you do next?", "เล่ากิจกรรมถัดไป"], "launch20:M5:daily:pair": ["Making a study plan", "I forget new words by Friday. Any advice?", "Try using three of them in a sentence each morning.", "Friday comes after Thursday.", "Offer a habit the speaker can try.", "How will I know whether it’s working?", "แนะนำวิธีตรวจสอบความก้าวหน้า"], "launch20:M1:directions:pair": ["In the hallway", "Excuse me. How do I get to the library?", "Turn left at the stairs.", "I go there on Fridays.", "How do I get there asks for directions.", "Is it next to the office?", "ตอบโดยใช้ตำแหน่งที่คุณสมมติขึ้น"], "launch20:M5:directions:pair": ["Welcoming a visitor", "I’m lost. I can see the clock tower but no signs.", "Face the tower, then take the path on your right.", "The tower was built a long time ago.", "Use the landmark to guide the visitor from their present position.", "What will I see when I reach the hall?", "บอกจุดสังเกตใกล้หอประชุม"], "launch20:M1:hobbies:pair": ["After school", "Want to play badminton after class?", "Sure! What time shall we meet?", "My racket is green.", "Accept or decline the invitation first.", "Can we meet at four by the gate?", "ตอบรับหรือเสนอเวลาใหม่"], "launch20:M5:hobbies:pair": ["Choosing a club", "I’d like to join the art club, but I can’t draw well.", "You could start with a beginner session and see how it feels.", "The club has a long name.", "A helpful response addresses the concern about skill.", "What’s one skill you improved with practice?", "ยกตัวอย่างทักษะและวิธีฝึก"], "launch20:M1:clothes:pair": ["Packing for practice", "Do I need sports shoes today?", "Yes. We’re running outside.", "My shoes are in my bag.", "Answer whether the shoes are needed.", "What else should I bring?", "แนะนำของที่ควรนำมาอีกหนึ่งอย่าง"], "launch20:M5:clothes:pair": ["Costume rehearsal", "This jacket looks great, but I can’t raise my arms.", "Let’s try a looser one and test the movements again.", "The color matches the stage perfectly.", "Respond to the movement problem as well as appearance.", "How can we keep the same look with a different jacket?", "เสนอวิธีรักษารูปลักษณ์ของชุด"], "launch20:M1:environment:pair": ["Cleaning up", "Where does this empty paper bag go?", "In the paper bin by the door.", "It’s my paper bag.", "Where asks for a place.", "Can you show me which bin you mean?", "อธิบายลักษณะหรือตำแหน่งของถัง"], "launch20:M5:environment:pair": ["Recycling report", "We collected more bottles this week. Does that prove we wasted less?", "No. We also need to know how many bottles people used.", "Yes. A bigger number always means less waste.", "A collection total alone cannot show how much was thrown away.", "What other information would you collect?", "เสนอข้อมูลเพิ่มเติมพร้อมเหตุผล"], "launch20:M1:energy:pair": ["Leaving the room", "Can you turn off the fan, please?", "Sure. I’ll switch it off now.", "It’s a white fan.", "Can you is a polite request here.", "What else can we turn off before we go?", "บอกชื่อเครื่องใช้ไฟฟ้าอีกหนึ่งอย่าง"], "launch20:M5:energy:pair": ["Discussing solar power", "Will the panels produce the same amount every day?", "Probably not. Cloud cover can affect the output.", "Yes. Every day has the same number of hours.", "Day length alone cannot tell us how much sunlight reaches a panel.", "How would you compare two cloudy days?", "อธิบายว่าจะวัดอะไรเพื่อเปรียบเทียบ"], "launch20:M1:materials:pair": ["At the craft table", "What is this box made of?", "It’s made of wood.", "It’s made for pencils.", "Made of describes material. Made for describes purpose.", "What is your pencil case made of?", "บอกวัสดุที่ใช้ทำกล่องดินสอ"], "launch20:M5:materials:pair": ["Testing a design", "Our lighter bag tore during the test. Should we still use it?", "Let’s reinforce the seams and test it with the same load.", "Yes. A lighter bag must always be better.", "A useful design has to carry the load as well as save weight.", "What would count as a successful second test?", "กำหนดเกณฑ์ในการทดสอบครั้งที่สอง"], "launch20:M1:plans:pair": ["Making weekend plans", "Are you free on Saturday morning?", "Sorry, I’m helping at home then.", "Saturday is a day of the week.", "Say whether you are available.", "How about Sunday afternoon instead?", "ตอบรับหรือปฏิเสธอย่างสุภาพ"], "launch20:M5:plans:pair": ["Before a presentation", "We have one day left and three unfinished slides. What comes first?", "Let’s finish the key points before choosing the colors.", "Let’s wait until the presentation is over.", "Prioritize work that must be ready before the deadline.", "How should we divide the remaining work?", "แบ่งงานและให้เหตุผล"], "launch20:M1:teamwork:pair": ["Working in pairs", "Sorry, I didn’t hear the last word. Could you say it again?", "Sure. The word was “window.”", "Yes, I heard it.", "The speaker needs the word repeated.", "Could you spell it for me?", "สะกดคำว่า window"], "launch20:M5:teamwork:pair": ["A group decision", "Two people disagree and one person hasn’t spoken. What should we do?", "Let’s invite the third person to share a view before we vote.", "Let’s count the two opinions as three votes.", "Make room for each person to take part fairly.", "What could you say if you disagree with the next idea?", "ลองแสดงความเห็นต่างอย่างสุภาพ"]}, practiced=new Set(),pin='tr.practice.v1'
+let remember=false,clockId,stopTime=0
+function restore(){
+ try{const x=JSON.parse(localStorage.getItem(pin));if(!x)return
+ for(const [a,set] of [[x.done,completed],[x.retry,review],[x.talk,practiced]])if(Array.isArray(a))for(let id of a)if(find(id))set.add(id)
+ for(let g of ['M1','M5'])if(find(x.last?.[g])?.grade===g)last[g]=x.last[g]
+ grade=x.grade==='M5'?'M5':'M1';remember=true
+ }catch{}
+ keep.checked=remember
+}
+function save(){
+ if(!remember)return
+ try{localStorage.setItem(pin,JSON.stringify({done:[...completed],retry:[...review],talk:[...practiced],last,grade}))}
+ catch{keep.checked=remember=false;saveInfo.textContent='Storage unavailable. Session only.'}
+}
+function preference(){
+ remember=keep.checked
+ if(remember){saveInfo.textContent='Saved on this device only.';save()}
+ else{try{localStorage.removeItem(pin);saveInfo.textContent='Saved copy removed. Current session continues.'}catch{saveInfo.textContent='Unable to clear browser storage.'}}
+}
+function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
+function speakHere(text){say(text,boxSound)}
+function openTalk(id){
+ const x=find(id),[title,question,correct,other,why,follow,tip]=scenarios[id]
+ stopAudio()
+ panel.innerHTML=`<select id="sceneList" aria-label="Choose a conversation" style="width:100%;margin-bottom:12px">${pairs().map((y,i)=>`<option value="${y.id}" ${y.id===id?'selected':''}>${practiced.has(y.id)?'✓ ':''}${grade} · ${i+1}. ${y.topic}</option>`).join('')}</select><h2>${title}</h2><p class="muted">Choose a reply, then say it aloud. · เลือกคำตอบแล้วพูด</p>
+ <div class="bubble">${question}<button id="readQ" aria-label="Read question aloud">▶</button></div><div id="replies"></div><output id="explain"></output>
+ <div id="turn" hidden><div class="bubble">${follow}<button id="readF" aria-label="Read follow-up aloud">▶</button></div><details><summary>Thai hint · คำใบ้</summary>${tip}</details><p>Your turn · ตอบด้วยคำพูดของคุณเอง</p><button class="primary" id="said">I spoke · พูดแล้ว ✓</button></div>`
+ sceneList.onchange=()=>openTalk(sceneList.value)
+ readQ.onclick=()=>speakHere(question);readF.onclick=()=>speakHere(follow)
+ for(let reply of shuffle([correct,other])){
+ let b=document.createElement('button');b.textContent=reply;replies.append(b)
+ b.onclick=()=>{stopAudio();boxSound.textContent='';if(reply!==correct){b.disabled=true;explain.textContent='Try again · ลองอีกครั้ง — '+why;return}
+ replies.replaceChildren(b);b.className='primary';b.textContent='▶ '+reply;b.onclick=()=>speakHere(reply)
+ explain.textContent='✓ '+why;turn.hidden=false;turn.scrollIntoView({block:'nearest'})}
+ }
+ said.onclick=()=>{practiced.add(id);save();let selected=sceneList.selectedOptions[0];if(!selected.textContent.startsWith("✓"))selected.textContent="✓ "+selected.textContent;let list=pairs(),i=list.indexOf(x)
+ turn.innerHTML=`<h3>✓ ${list.filter(y=>practiced.has(y.id)).length} / 12 conversations · บทสนทนา</h3><div class="row"><button onclick="openTalk('${id}')">Replay</button><button onclick="go('${id.replace(':pair',':listen')}')">Listening</button><button class="primary" onclick="openTalk('${list[(i+1)%12].id}')">Next conversation →</button></div>`}
+ showPanel()
+}
+function showPanel(){boxSound.textContent='';if(!practiceBox.open)practiceBox.showModal();practiceBox.scrollTop=0}
+practiceBox.onclose=()=>{stopAudio();if(!current&&(!location.hash||location.hash==='#home'))library()}
+function wordGame(reverse=Math.random()<0.5){
+ stopAudio()
+ const all=pairs().map(listening),deck=shuffle(all),missed=new Set()
+ let learned=0,attempts=0
+ function round(){
+ stopAudio();boxSound.textContent=''
+ if(!deck.length){
+ panel.innerHTML=`<div class="tag">${grade} · Word match</div><h2>12 / 12 ✓</h2><p>${12-missed.size} correct on the first try · ${attempts} attempts</p><p>${missed.size?'Practise these again · ทบทวน':'Every word on the first try!'}</p><div id="revision"></div><button class="primary" onclick="wordGame(${!reverse})">Switch languages · สลับภาษา</button>`
+ for(const c of missed){let b=document.createElement('button');b.textContent=c.pronunciation+' · '+vocab(c)+' →';b.onclick=()=>go(c.id);revision.append(b)}return}
+ let c=deck.shift(),en=(all.indexOf(c)%2===0)!==reverse
+ panel.innerHTML=`<div class="tag">${grade} · Word match · จับคู่คำศัพท์</div><progress max="12" value="${learned}" aria-label="Words solved"></progress> ${learned}/12
+ <h2>${en?c.pronunciation:vocab(c)}</h2><p>${en?'Choose the Thai meaning · เลือกความหมาย':'Choose the English word · เลือกคำภาษาอังกฤษ'}</p><div id="choices"></div><output id="reason"></output><div id="afterWord" class="row" hidden><button id="hearWord">▶ Repeat</button><button class="primary" id="continueWord">Next →</button></div>`
+ for(let a of shuffle([c,...shuffle(all.filter(x=>x!==c)).slice(0,3)])){
+ let b=document.createElement('button');b.textContent=en?vocab(a):a.pronunciation;choices.append(b)
+ b.onclick=()=>{attempts++;let ok=a===c
+ if(ok)learned++;else{missed.add(c);deck.push(c)}
+ for(let t of choices.children)t.disabled=true
+ reason.textContent=(ok?'✓ ':'Try this again later · ลองอีกครั้ง — ')+c.pronunciation+' = '+vocab(c)
+ afterWord.hidden=false;hearWord.onclick=()=>speakHere(c.pronunciation);continueWord.onclick=round;continueWord.focus()}
+ }
+ }
+ round();showPanel()
+}
+function searchTiles(q){
+ let count=0
+ for(const t of document.querySelectorAll('.tile')){t.hidden=!t.dataset.search.includes(q.trim().toLowerCase());if(!t.hidden)count++}
+ noneFound.hidden=count>0
+}
+function timer(seconds){
+ clearInterval(clockId);stopTime=Date.now()+seconds*1000
+ function update(){let n=Math.max(0,Math.ceil((stopTime-Date.now())/1000));timeLeft.textContent=n?n+' s':seconds?'Swap · สลับบทบาท':'';if(!n)clearInterval(clockId)}
+ if(seconds)clockId=setInterval(update,250);update()
+}
+focusBox.onclose=()=>timer(0)
+focusBox.addEventListener('keydown',e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();focusStep(e.key==='ArrowRight'?1:-1)}})
+restore()
+
 large(board);route()
 </script></html>

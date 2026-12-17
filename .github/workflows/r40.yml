@@ -1,7 +1,7 @@
-name: R39 website and app separate qualification
+name: R40 website and app qualification
 on:
   push:
-    branches: [tr-student-r39-qualification]
+    branches: [tr-student-r40-qualification]
 permissions:
   contents: read
 jobs:

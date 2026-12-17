@@ -10,7 +10,7 @@ with sync_playwright() as p:
  b=p.chromium.launch(args=['--no-sandbox']);
  for width,height in [(1366,768),(390,844)]:
   with tempfile.TemporaryDirectory() as tmp:
-   c=b.new_context(viewport={'width':width,'height':height},accept_downloads=True);page=c.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('dialog',lambda d:d.accept());assert page.goto(url).status==200
+   c=b.new_context(viewport={'width':width,'height':height},accept_downloads=True);page=c.new_page();errs=[];page.on('pageerror',lambda e:errs.append(str(e)));page.on('dialog',lambda d:d.accept());assert page.goto(url).status==200;assert page.locator('.brand').inner_text().replace('\n',' ').strip()=='TR Teacher Roger';assert 'ENGLISH LEARNING CENTRE' not in page.locator('body').inner_text();assert page.locator('.tr40Intro').is_visible();assert page.locator('.chapterCard').count()>0
    assert page.locator('#trInstallBtn').count()==0 and page.locator('link[rel=manifest]').count()==0
    assert page.evaluate('async()=> (await navigator.serviceWorker.getRegistrations()).length')==0
    for nav in ['#navM1','#navM5']:
@@ -25,6 +25,6 @@ with sync_playwright() as p:
    with page.expect_download() as download:rec.get_by_role('button',name='Download progress backup').click()
    download.value.save_as(backup);assert row['id'] in json.loads(backup.read_text())['records']['tr-classroom-shared-practice-v1']['completed']
    rec.get_by_role('button',name='Close · ปิด').click();assert page.evaluate('document.documentElement.scrollWidth<=innerWidth+2');assert not errs,errs
-   c.close();print('PASS R39 normal website navigation, game entry, persistence, backup, support, no PWA',width,flush=True)
+   c.close();print('PASS R40 normal website navigation, game entry, persistence, backup, support, no PWA',width,flush=True)
  b.close()
 s.shutdown()

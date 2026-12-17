@@ -1,11 +1,11 @@
-"""R36 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
+"""R37 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
 import argparse, hashlib, secrets, sqlite3, json, time, re, os, threading, contextlib, sys
 from pathlib import Path
 from datetime import datetime, timezone
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from http.cookies import SimpleCookie
 from urllib.parse import urlsplit
-ROOT=Path(__file__).parent; PUBLIC=ROOT/'public'; DB=None; ORIGIN=None
+ROOT=Path(__file__).parent; PUBLIC=ROOT/'public'; DB=None; ORIGIN=None; QUALIFICATION=None
 PG_URL=os.environ.get('DATABASE_URL',''); PRODUCTION=os.environ.get('RENDER')=='true' or bool(PG_URL); ENABLE_ACCOUNTS=not PRODUCTION or os.environ.get('TR_ENABLE_ACCOUNTS')=='true'
 MAX_CONNECTIONS=threading.BoundedSemaphore(8); LIMIT_LOCK=threading.Lock(); ATTEMPTS={}; GLOBAL_ATTEMPTS=[]
 if PG_URL:
@@ -82,8 +82,8 @@ class Handler(BaseHTTPRequestHandler):
   if path=='/healthz':
    try:
     with db() as c:c.execute('SELECT 1').fetchone()
-    return self.reply(200,{'status':'ok','release':'R36','database':'connected','accounts_enabled':ENABLE_ACCOUNTS})
-   except Exception:return self.reply(503,{'status':'unavailable','release':'R36'})
+    return self.reply(200,{'status':'ok','release':'R37','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION})
+   except Exception:return self.reply(503,{'status':'unavailable','release':'R37'})
   if path.startswith('/api/'):
    if not ENABLE_ACCOUNTS:return self.reply(503,{'error':'Account pilot not enabled'})
    return self.get_api(path)
@@ -103,7 +103,7 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable'})
  def get_public(self,path):
   if PRODUCTION and not ENABLE_ACCOUNTS:
-   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R36','student_accounts':'disabled pending qualification'})
+   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R37','student_accounts':'disabled pending qualification'})
   files={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/install.js':'install.js','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/work.js':'work.js','/work.css':'work.css'}
   if path not in files:return self.send_error(404)
   p=PUBLIC/files[path];b=p.read_bytes();mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'}[p.suffix]
@@ -167,4 +167,8 @@ if __name__=='__main__':
   pw=getpass.getpass('Account password: ');confirm=getpass.getpass('Repeat password: ')
   if pw!=confirm:raise ValueError('Passwords do not match')
   add_account(*args.add_account,pw);print('Account created');sys.exit(0)
- print('R36 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()
+ if os.environ.get('TR_STARTUP_QUALIFY')=='true':
+  if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('Qualification requires disabled public accounts')
+  import qualification
+  QUALIFICATION=qualification.qualify(sys.modules[__name__]);print('TR_R37_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
+ print('R37 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()

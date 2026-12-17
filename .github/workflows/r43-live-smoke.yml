@@ -1,0 +1,41 @@
+name: R43 live read-only verification
+on:
+  push:
+    branches: [tr-r43-live-smoke]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PY'
+          import urllib.request, hashlib, re, json, time
+          origin='https://teacherroger.com'
+          expected={'/favicon.ico':'374e11b60115fceb37e8340309f3c5cd43467b6a2aaff03271a22306d1b77e5e','/favicon.svg':'296a5bb8d99375158028d0b0ca76127b4c1762e0fab74da6c2c7b129262269fb'}
+          def get(url):
+              req=urllib.request.Request(url,headers={'Cache-Control':'no-cache','User-Agent':'TeacherRoger-R43-ReadOnly-QA/1.0'})
+              with urllib.request.urlopen(req,timeout=25) as r:
+                  assert r.status==200
+                  return r.read(),r.headers.get('Content-Type',''),r.geturl()
+          for path,hashval in expected.items():
+              data,mime,url=get(origin+path+'?verify=r43-d7b3ae3')
+              actual=hashlib.sha256(data).hexdigest()
+              assert actual==hashval,(path,actual)
+              assert mime.startswith('image/'),mime
+              print('PASS PUBLIC ICON',path,mime,actual,url,flush=True)
+          for path in ('/','/suansriwittaya/'):
+              data,mime,url=get(origin+path+'?verify=r43-d7b3ae3')
+              html=data.decode()
+              assert 'tr43DashboardBtn' in html and 'href="/favicon.ico"' in html and 'href="/favicon.svg"' in html
+              assert 'V286-R43 Student learning' in html
+              assert 'text/html' in mime
+              print('PASS PUBLIC R43 PAGE',path,hashlib.sha256(data).hexdigest(),url,flush=True)
+          data,mime,url=get('https://teacherroger-student-backend-tqx7.onrender.com/healthz')
+          health=json.loads(data)
+          print('BACKEND HEALTH',health.get('release'),health.get('accounts_enabled'),health.get('feedback_enabled'),flush=True)
+          assert health.get('accounts_enabled') is False
+          assert health.get('feedback_enabled') is True
+          PY

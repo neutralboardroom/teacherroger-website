@@ -1,7 +1,7 @@
-name: R44 guest and isolated role qualification
+name: R45 QR and account lifecycle qualification
 on:
   push:
-    branches: [tr-student-r44-qualification]
+    branches: [tr-student-r45-qualification]
 permissions:
   contents: read
 jobs:
@@ -34,9 +34,9 @@ jobs:
       - run: |
           cd backend-r36
           DATABASE_URL='postgresql://tr_qa:synthetic-qa-only-2026@127.0.0.1:5432/tr_qa' TR_ENABLE_ACCOUNTS=false python - <<'PY'
-          import server,tenants,feedback,qualification44,json
+          import server,tenants,feedback,lifecycle,qualification45,json
           assert server.PG_URL and not server.ENABLE_ACCOUNTS
-          server.init();feedback.init(server);tenants.init(server)
-          print('R44 ISOLATED POSTGRES',json.dumps(qualification44.qualify(server),sort_keys=True))
-          print('R44 FEEDBACK',json.dumps(feedback.qualify(server),sort_keys=True))
+          server.init();feedback.init(server);tenants.init(server);lifecycle.init(server)
+          print('R45 ISOLATED POSTGRES',json.dumps(qualification45.qualify(server),sort_keys=True))
+          print('R45 FEEDBACK',json.dumps(feedback.qualify(server),sort_keys=True))
           PY

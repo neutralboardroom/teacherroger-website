@@ -1,6 +1,7 @@
-"""R44 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
+"""R45 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
 import feedback as guest_feedback
 import tenants
+import lifecycle
 import argparse, hashlib, secrets, sqlite3, json, time, re, os, threading, contextlib, sys
 from pathlib import Path
 from datetime import datetime, timezone
@@ -77,7 +78,7 @@ class Handler(BaseHTTPRequestHandler):
  def session(self,c):
   try:
    x=SimpleCookie(self.headers.get('Cookie',''));t=x['trsession'].value
-   return c.execute('SELECT s.*,a.role,m.school FROM sessions s JOIN accounts a ON a.id=s.account JOIN school_members m ON m.account=a.id WHERE token=? AND expires>? AND ((a.role=\'platform_owner\' AND m.school IS NULL) OR (a.role IN (\'teacher\',\'student\',\'school_admin\') AND m.school IS NOT NULL))',(tokenhash(t),time.time())).fetchone()
+   return c.execute('SELECT s.*,a.role,m.school FROM sessions s JOIN accounts a ON a.id=s.account JOIN school_members m ON m.account=a.id WHERE token=? AND expires>? AND NOT EXISTS(SELECT 1 FROM suspended_accounts b WHERE b.account=a.id) AND ((a.role=\'platform_owner\' AND m.school IS NULL) OR (a.role IN (\'teacher\',\'student\',\'school_admin\') AND m.school IS NOT NULL))',(tokenhash(t),time.time())).fetchone()
   except (KeyError,ValueError):return None
  def do_OPTIONS(self):
   if urlsplit(self.path).path!='/api/feedback' or self.headers.get('Origin') not in guest_feedback.ALLOWED_ORIGINS:return self.reply(403,{'error':'Origin rejected'})
@@ -87,8 +88,8 @@ class Handler(BaseHTTPRequestHandler):
   if path=='/healthz':
    try:
     with db() as c:c.execute('SELECT 1').fetchone()
-    return self.reply(200,{'status':'ok','release':'R44','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
-   except Exception:return self.reply(503,{'status':'unavailable','release':'R44'})
+    return self.reply(200,{'status':'ok','release':'R45','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
+   except Exception:return self.reply(503,{'status':'unavailable','release':'R45'})
   if path.startswith('/api/'):
    if not ENABLE_ACCOUNTS:return self.reply(503,{'error':'Account pilot not enabled'})
    return self.get_api(path)
@@ -111,7 +112,7 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable'})
  def get_public(self,path):
   if PRODUCTION and not ENABLE_ACCOUNTS:
-   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R44','student_accounts':'disabled pending qualification'})
+   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R45','student_accounts':'disabled pending qualification'})
   if path=='/account':
    b=(ROOT/'account_portal.html').read_bytes();self.send_response(200);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
   files={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/install.js':'install.js','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/work.js':'work.js','/work.css':'work.css'}
@@ -139,7 +140,7 @@ class Handler(BaseHTTPRequestHandler):
      if not isinstance(account,str) or not re.fullmatch('[a-zA-Z0-9_-]{1,40}',account) or not isinstance(pw,str) or not 1<=len(pw)<=128:return self.reply(401,{'error':'Invalid credentials'})
      if not attempt_allowed(account):return self.reply(429,{'error':'Too many attempts; try again later'})
      a=c.execute('SELECT * FROM accounts WHERE id=?',(account,)).fetchone();computed=password(pw,a['salt'] if a else DUMMY_SALT)
-     if not a or not secrets.compare_digest(computed,a['hash']) or not tenants.member(c,account):return self.reply(401,{'error':'Invalid credentials'})
+     if not a or not secrets.compare_digest(computed,a['hash']) or not tenants.member(c,account) or not lifecycle.active(c,account):return self.reply(401,{'error':'Invalid credentials'})
      c.execute('DELETE FROM sessions WHERE expires<=?',(time.time(),))
      old=self.session(c)
      if old:c.execute('DELETE FROM sessions WHERE token=?',(old['token'],))
@@ -148,6 +149,10 @@ class Handler(BaseHTTPRequestHandler):
     if not s:return self.reply(401,{'error':'Sign in required'})
     if not secrets.compare_digest(self.headers.get('X-CSRF-Token',''),s['csrf']):return self.reply(403,{'error':'CSRF rejected'})
     a=s['account'];role=s['role']
+    if path=='/api/password/change':
+     if not attempt_allowed(a):return self.reply(429,{'error':'Too many attempts; try again later'})
+     if not lifecycle.change(sys.modules[__name__],c,a,d.get('current'),d.get('new')):return self.reply(400,{'error':'Password change rejected'})
+     c.commit();return self.reply(200,{'ok':True},'trsession=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+COOKIE_SECURITY)
     if path=='/api/logout':
      c.execute('DELETE FROM sessions WHERE token=?',(s['token'],));c.commit();return self.reply(200,{'ok':True},'trsession=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'+COOKIE_SECURITY)
     if path=='/api/teacher/assign' and role=='teacher':
@@ -176,12 +181,18 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable; retain local work'})
 if __name__=='__main__':
  import getpass
- p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=int(os.environ.get('PORT','8765')));p.add_argument('--db',default='qualification.sqlite');p.add_argument('--review-feedback',action='store_true');p.add_argument('--add-account',nargs=2,metavar=('ID','ROLE'));p.add_argument('--school');p.add_argument('--class-code',default='');p.add_argument('--add-school',nargs=3,metavar=('ID','NAME','COUNTRY'));p.add_argument('--link-roster',nargs=2,metavar=('TEACHER','STUDENT'));args=p.parse_args();DB=args.db
+ p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=int(os.environ.get('PORT','8765')));p.add_argument('--db',default='qualification.sqlite');p.add_argument('--review-feedback',action='store_true');p.add_argument('--add-account',nargs=2,metavar=('ID','ROLE'));p.add_argument('--school');p.add_argument('--class-code',default='');p.add_argument('--add-school',nargs=3,metavar=('ID','NAME','COUNTRY'));p.add_argument('--link-roster',nargs=2,metavar=('TEACHER','STUDENT'));p.add_argument('--suspend-account');p.add_argument('--restore-account');p.add_argument('--reset-password');args=p.parse_args();DB=args.db
  if not __debug__:raise RuntimeError('Optimized Python is unsupported; validation required')
  if PRODUCTION and not PG_URL:raise RuntimeError('DATABASE_URL required in production')
- if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('R44 requires public account gate until authenticated browser pilot is qualified')
+ if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('R45 requires public account gate until authenticated browser pilot is qualified')
  ORIGIN=os.environ.get('TR_ORIGIN') or ('https://'+os.environ['RENDER_EXTERNAL_HOSTNAME'] if PRODUCTION else f'http://127.0.0.1:{args.port}')
- init();guest_feedback.init(sys.modules[__name__]);tenants.init(sys.modules[__name__])
+ init();guest_feedback.init(sys.modules[__name__]);tenants.init(sys.modules[__name__]);lifecycle.init(sys.modules[__name__])
+ if args.suspend_account or args.restore_account:
+  lifecycle.revoke(sys.modules[__name__],args.suspend_account or args.restore_account,bool(args.suspend_account));print('Account state updated; sessions revoked');sys.exit(0)
+ if args.reset_password:
+  pw=getpass.getpass('New password: ');confirm=getpass.getpass('Repeat password: ')
+  if pw!=confirm:raise ValueError('Passwords do not match')
+  lifecycle.reset(sys.modules[__name__],args.reset_password,pw);print('Password reset; sessions revoked');sys.exit(0)
  if args.add_school:
   tenants.create_school(sys.modules[__name__],*args.add_school);print('School created');sys.exit(0)
  if args.link_roster:
@@ -194,6 +205,6 @@ if __name__=='__main__':
   add_account(*args.add_account,pw,args.school,args.class_code);print('Account created');sys.exit(0)
  if os.environ.get('TR_STARTUP_QUALIFY')=='true':
   if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('Qualification requires disabled public accounts')
-  import qualification44
-  QUALIFICATION=qualification44.qualify(sys.modules[__name__]);QUALIFICATION.update(guest_feedback.qualify(sys.modules[__name__]));print('TR_R44_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
- print('R44 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()
+  import qualification45
+  QUALIFICATION=qualification45.qualify(sys.modules[__name__]);QUALIFICATION.update(guest_feedback.qualify(sys.modules[__name__]));print('TR_R45_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
+ print('R45 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()

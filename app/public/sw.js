@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='tr-student-public-r44-guest1';
-const HASHES={"index.html":"ec82284a7ea5e0adce7cbfbc2339e07bf2626d5ad572076b7ed993c36ad24e30","manifest.webmanifest":"4fb9fcdd5bb36fa416d4715797597392e63a71ebb401a55e4d33186923bcf9db","install.js":"7e3a87cf54deb20891336929cd302f6a3534e2bfdbc7e5c2a1faed1b46724421","icon-192.png":"40ac966d4e734cb1c6183292b9f8f44395347599f3b72a6c5c21be2a544227e0","icon-512.png":"aa6a44fcb36e2b3729f019e6e42c8336b3067fa5bfc8cda1b6db6c6a00f84696","recovery.js":"5d904c269c2b59defad3f5f5498df7ebc77b003cf7544dc9fbe2cc5fe111623e","favicon.ico":"374e11b60115fceb37e8340309f3c5cd43467b6a2aaff03271a22306d1b77e5e","favicon.svg":"296a5bb8d99375158028d0b0ca76127b4c1762e0fab74da6c2c7b129262269fb"};
+const CACHE='tr-student-public-r45-guest1';
+const HASHES={"index.html":"76431a079cf83094d6ea1dac867e847d172245415d8059f46ddc53338e07f511","manifest.webmanifest":"4fb9fcdd5bb36fa416d4715797597392e63a71ebb401a55e4d33186923bcf9db","install.js":"0e77d0c786a74c21f750924d14f8403014922d9a1591ba4c59f4487aba038cfe","icon-192.png":"40ac966d4e734cb1c6183292b9f8f44395347599f3b72a6c5c21be2a544227e0","icon-512.png":"aa6a44fcb36e2b3729f019e6e42c8336b3067fa5bfc8cda1b6db6c6a00f84696","recovery.js":"5d904c269c2b59defad3f5f5498df7ebc77b003cf7544dc9fbe2cc5fe111623e","favicon.ico":"374e11b60115fceb37e8340309f3c5cd43467b6a2aaff03271a22306d1b77e5e","favicon.svg":"296a5bb8d99375158028d0b0ca76127b4c1762e0fab74da6c2c7b129262269fb"};
 const ASSETS=Object.keys(HASHES);
 const hash=async r=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await r.clone().arrayBuffer())),x=>x.toString(16).padStart(2,'0')).join('');
 const absolute=p=>new URL(p,self.registration.scope).href;

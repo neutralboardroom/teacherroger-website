@@ -1,4 +1,5 @@
-"""R37 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
+"""R42 gated backend candidate. PostgreSQL on Render; SQLite for isolated tests only."""
+import feedback as guest_feedback
 import argparse, hashlib, secrets, sqlite3, json, time, re, os, threading, contextlib, sys
 from pathlib import Path
 from datetime import datetime, timezone
@@ -70,6 +71,8 @@ class Handler(BaseHTTPRequestHandler):
   super().end_headers()
  def reply(self,code,body,cookie=None):
   b=json.dumps(body,ensure_ascii=False).encode();self.send_response(code);self.send_header('Content-Type','application/json');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Content-Length',str(len(b)))
+  if urlsplit(self.path).path=='/api/feedback' and self.headers.get('Origin') in guest_feedback.ALLOWED_ORIGINS:
+   self.send_header('Access-Control-Allow-Origin',self.headers['Origin']);self.send_header('Vary','Origin')
   if cookie:self.send_header('Set-Cookie',cookie)
   self.end_headers();self.wfile.write(b)
  def session(self,c):
@@ -77,13 +80,16 @@ class Handler(BaseHTTPRequestHandler):
    x=SimpleCookie(self.headers.get('Cookie',''));t=x['trsession'].value
    return c.execute('SELECT s.*,a.role FROM sessions s JOIN accounts a ON a.id=s.account WHERE token=? AND expires>?',(tokenhash(t),time.time())).fetchone()
   except (KeyError,ValueError):return None
+ def do_OPTIONS(self):
+  if urlsplit(self.path).path!='/api/feedback' or self.headers.get('Origin') not in guest_feedback.ALLOWED_ORIGINS:return self.reply(403,{'error':'Origin rejected'})
+  self.send_response(204);self.send_header('Access-Control-Allow-Origin',self.headers['Origin']);self.send_header('Access-Control-Allow-Methods','POST, OPTIONS');self.send_header('Access-Control-Allow-Headers','Content-Type');self.send_header('Vary','Origin');self.end_headers()
  def do_GET(self):
   path=urlsplit(self.path).path
   if path=='/healthz':
    try:
     with db() as c:c.execute('SELECT 1').fetchone()
-    return self.reply(200,{'status':'ok','release':'R37','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION})
-   except Exception:return self.reply(503,{'status':'unavailable','release':'R37'})
+    return self.reply(200,{'status':'ok','release':'R42','database':'connected','accounts_enabled':ENABLE_ACCOUNTS,'qualification':QUALIFICATION,'feedback_enabled':guest_feedback.ENABLED})
+   except Exception:return self.reply(503,{'status':'unavailable','release':'R42'})
   if path.startswith('/api/'):
    if not ENABLE_ACCOUNTS:return self.reply(503,{'error':'Account pilot not enabled'})
    return self.get_api(path)
@@ -103,12 +109,19 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable'})
  def get_public(self,path):
   if PRODUCTION and not ENABLE_ACCOUNTS:
-   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R37','student_accounts':'disabled pending qualification'})
+   return self.reply(200 if path=='/' else 404,{'service':'Teacher Roger backend','release':'R42','student_accounts':'disabled pending qualification'})
   files={'/':'index.html','/index.html':'index.html','/manifest.webmanifest':'manifest.webmanifest','/install.js':'install.js','/sw.js':'sw.js','/icon-192.png':'icon-192.png','/icon-512.png':'icon-512.png','/work.js':'work.js','/work.css':'work.css'}
   if path not in files:return self.send_error(404)
   p=PUBLIC/files[path];b=p.read_bytes();mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.png':'image/png','.webmanifest':'application/manifest+json'}[p.suffix]
   self.send_response(200);self.send_header('Content-Type',mime);self.send_header('Content-Length',str(len(b)));self.send_header('Cache-Control','no-cache');self.send_header('X-Content-Type-Options','nosniff');self.send_header('Referrer-Policy','no-referrer');self.end_headers();self.wfile.write(b)
  def do_POST(self):
+  if urlsplit(self.path).path=='/api/feedback':
+   if self.headers.get('Origin') not in guest_feedback.ALLOWED_ORIGINS or self.headers.get('Content-Type','').split(';')[0]!='application/json':return self.reply(403,{'error':'Origin rejected'})
+   if not guest_feedback.ENABLED:return self.reply(503,{'error':'Feedback not enabled; retain draft'})
+   try:
+    n=int(self.headers.get('Content-Length','0'));assert 0<n<=16000;d=json.loads(self.rfile.read(n));code,result=guest_feedback.accept(sys.modules[__name__],d);return self.reply(code,result)
+   except (ValueError,AssertionError,TypeError):return self.reply(400,{'error':'Invalid suggestion'})
+   except Exception:return self.reply(503,{'error':'Feedback temporarily unavailable; retain draft'})
   if not ENABLE_ACCOUNTS:return self.reply(503,{'error':'Account pilot not enabled'})
   if self.headers.get('Origin')!=ORIGIN or self.headers.get('Content-Type','').split(';')[0]!='application/json':return self.reply(403,{'error':'Origin or content type rejected'})
   try:
@@ -158,11 +171,13 @@ class Handler(BaseHTTPRequestHandler):
   except Exception:return self.reply(503,{'error':'Service temporarily unavailable; retain local work'})
 if __name__=='__main__':
  import getpass
- p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=int(os.environ.get('PORT','8765')));p.add_argument('--db',default='qualification.sqlite');p.add_argument('--add-account',nargs=2,metavar=('ID','ROLE'));args=p.parse_args();DB=args.db
+ p=argparse.ArgumentParser();p.add_argument('--port',type=int,default=int(os.environ.get('PORT','8765')));p.add_argument('--db',default='qualification.sqlite');p.add_argument('--review-feedback',action='store_true');p.add_argument('--add-account',nargs=2,metavar=('ID','ROLE'));args=p.parse_args();DB=args.db
  if not __debug__:raise RuntimeError('Optimized Python is unsupported; validation required')
  if PRODUCTION and not PG_URL:raise RuntimeError('DATABASE_URL required in production')
  ORIGIN=os.environ.get('TR_ORIGIN') or ('https://'+os.environ['RENDER_EXTERNAL_HOSTNAME'] if PRODUCTION else f'http://127.0.0.1:{args.port}')
- init()
+ init();guest_feedback.init(sys.modules[__name__])
+ if args.review_feedback:
+  guest_feedback.export(sys.modules[__name__]);sys.exit(0)
  if args.add_account:
   pw=getpass.getpass('Account password: ');confirm=getpass.getpass('Repeat password: ')
   if pw!=confirm:raise ValueError('Passwords do not match')
@@ -170,5 +185,5 @@ if __name__=='__main__':
  if os.environ.get('TR_STARTUP_QUALIFY')=='true':
   if PRODUCTION and ENABLE_ACCOUNTS:raise RuntimeError('Qualification requires disabled public accounts')
   import qualification
-  QUALIFICATION=qualification.qualify(sys.modules[__name__]);print('TR_R37_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
- print('R37 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()
+  QUALIFICATION=qualification.qualify(sys.modules[__name__]);QUALIFICATION.update(guest_feedback.qualify(sys.modules[__name__]));print('TR_R42_QUALIFICATION '+json.dumps(QUALIFICATION,sort_keys=True),flush=True)
+ print('R42 backend; accounts enabled:',ENABLE_ACCOUNTS,flush=True);ThreadingHTTPServer(('0.0.0.0' if PRODUCTION else '127.0.0.1',args.port),Handler).serve_forever()
